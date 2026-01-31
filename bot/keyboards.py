@@ -1,12 +1,15 @@
-# keyboards.py
+"""
+keyboards.py
+============
+Создание клавиатур бота.
+"""
 
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
 from calendar import month_name
 from datetime import datetime
 
-def main_menu_keyboard(is_registered: bool = False):
+def main_menu_keyboard(is_registered: bool = False, client_count: int = 0, provider_count: int = 0):
     if not is_registered:
-        # Только для незарегистрированных
         return ReplyKeyboardMarkup(
             keyboard=[
                 [KeyboardButton(text="Зарегистрироваться")]
@@ -14,16 +17,16 @@ def main_menu_keyboard(is_registered: bool = False):
             resize_keyboard=True
         )
     else:
-        # Только для зарегистрированных
+        client_text = f"Войти как клиент ({client_count})" if client_count > 0 else "Войти как клиент"
+        provider_text = f"Войти как предоставитель услуги ({provider_count})" if provider_count > 0 else "Войти как предоставитель услуги"
         return ReplyKeyboardMarkup(
             keyboard=[
-                [KeyboardButton(text="Войти как предоставитель услуги")],
-                [KeyboardButton(text="Войти как клиент")]
+                [KeyboardButton(text=provider_text)],
+                [KeyboardButton(text=client_text)],
+                [KeyboardButton(text="Сбросить пароль")]
             ],
             resize_keyboard=True
         )
-
-# ... остальные клавиатуры без изменений ...
 
 def client_menu_keyboard():
     return ReplyKeyboardMarkup(
@@ -40,6 +43,10 @@ def provider_menu_keyboard():
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="Добавить запись")],
+            [KeyboardButton(text="Завершить услугу")],
+            [KeyboardButton(text="Отменить запись")],
+            [KeyboardButton(text="Добавить трату")],
+            [KeyboardButton(text="Статистика")],
             [KeyboardButton(text="Календарь")],
             [KeyboardButton(text="Сбросить пароль")],
             [KeyboardButton(text="Выйти из аккаунта")]
@@ -65,13 +72,29 @@ def provider_chat_active_keyboard():
 
 def cancel_menu_keyboard():
     return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text="В меню")]],
+        keyboard=[
+            [KeyboardButton(text="В меню")]
+        ],
+        resize_keyboard=True
+    )
+
+def yes_no_keyboard():
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="✅ Да")],
+            [KeyboardButton(text="❌ Нет")]
+        ],
         resize_keyboard=True
     )
 
 def password_reset_inline():
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔄 Сбросить пароль", callback_data="reset_password_from_login")]
+        [
+            InlineKeyboardButton(
+                text="🔄 Сбросить пароль", 
+                callback_data="reset_password_from_login"
+            )
+        ]
     ])
 
 def chat_request_inline(chat_id: int):
@@ -82,16 +105,37 @@ def chat_request_inline(chat_id: int):
         ]
     ])
 
-# === INLINE-КЛАВИАТУРЫ ДЛЯ КАЛЕНДАРЯ ===
+def create_record_after_chat_inline(chat_id: int):
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="✅ Да", callback_data=f"create_record_yes_{chat_id}"),
+            InlineKeyboardButton(text="❌ Нет", callback_data=f"create_record_no_{chat_id}")
+        ]
+    ])
 
-def get_years_inline(years: list[int]) -> InlineKeyboardMarkup:
+def statistics_period_keyboard():
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="📊 За день")],
+            [KeyboardButton(text="📅 За неделю")],
+            [KeyboardButton(text="📆 За месяц")],
+            [KeyboardButton(text="В меню")]
+        ],
+        resize_keyboard=True
+    )
+
+def get_years_inline(years: list[int]):
     buttons = []
     for year in sorted(years, reverse=True):
-        buttons.append([InlineKeyboardButton(text=str(year), callback_data=f"cal_year_{year}")])
-    buttons.append([InlineKeyboardButton(text="🏠 В меню", callback_data="cal_menu")])
+        buttons.append([
+            InlineKeyboardButton(text=str(year), callback_data=f"cal_year_{year}")
+        ])
+    buttons.append([
+        InlineKeyboardButton(text="🏠 В меню", callback_data="cal_menu")
+    ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
-def get_months_inline(year: int, month_counts: dict[int, int]) -> InlineKeyboardMarkup:
+def get_months_inline(year: int, month_counts: dict[int, int]):
     current_year = datetime.now().year
     current_month = datetime.now().month
     buttons = []
@@ -105,14 +149,17 @@ def get_months_inline(year: int, month_counts: dict[int, int]) -> InlineKeyboard
                 row = []
     if row:
         buttons.append(row)
-    buttons.append([InlineKeyboardButton(text="◀️ Назад к выбору года", callback_data="cal_back_year")])
-    buttons.append([InlineKeyboardButton(text="🏠 В меню", callback_data="cal_menu")])
+    buttons.append([
+        InlineKeyboardButton(text="◀️ Назад к выбору года", callback_data="cal_back_year")
+    ])
+    buttons.append([
+        InlineKeyboardButton(text="🏠 В меню", callback_data="cal_menu")
+    ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
-def get_calendar_inline(year: int, month: int, day_counts: dict[int, int]) -> InlineKeyboardMarkup:
-    """Создаёт календарную сетку в стиле изображения"""
-    days_of_week = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+def get_calendar_inline(year: int, month: int, day_counts: dict[int, int]):
     from calendar import monthrange
+    days_of_week = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
     first_day, num_days = monthrange(year, month)
     
     buttons = []
@@ -122,10 +169,7 @@ def get_calendar_inline(year: int, month: int, day_counts: dict[int, int]) -> In
     current_row = [InlineKeyboardButton(text=" ", callback_data="ignore") for _ in range(first_day)]
     
     for day in range(1, num_days + 1):
-        if day in day_counts:
-            label = f"{day} ({day_counts[day]})"
-        else:
-            label = str(day)
+        label = f"{day} ({day_counts[day]})" if day in day_counts else str(day)
         current_row.append(InlineKeyboardButton(text=label, callback_data=f"cal_day_{day}"))
         if len(current_row) == 7:
             buttons.append(current_row)

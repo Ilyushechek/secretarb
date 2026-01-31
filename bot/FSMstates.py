@@ -1,18 +1,24 @@
-# FSMstates.py
+"""
+FSMstates.py
+============
+Состояния конечного автомата.
+"""
 
 from aiogram.fsm.state import State, StatesGroup
 
 class RegistrationStates(StatesGroup):
     waiting_for_password = State()
     waiting_for_confirm_password = State()
-    waiting_for_email = State()  # ← новое
+    waiting_for_first_name = State()
+    waiting_for_last_name = State()
+    waiting_for_email = State()
 
 class LoginStates(StatesGroup):
     waiting_for_password = State()
 
 class PasswordResetStates(StatesGroup):
-    waiting_for_email = State()      # ← новое
-    waiting_for_code = State()       # ← новое
+    waiting_for_email = State()
+    waiting_for_code = State()
     waiting_for_new_password = State()
     waiting_for_confirm_new_password = State()
 
@@ -39,3 +45,19 @@ class CalendarStates(StatesGroup):
     waiting_for_year = State()
     waiting_for_month = State()
     waiting_for_day = State()
+
+class CompletionStates(StatesGroup):
+    waiting_for_record_id = State()
+    waiting_for_duration = State()
+    waiting_for_rating = State()
+    waiting_for_notes = State()
+
+class CancellationStates(StatesGroup):
+    waiting_for_record_id = State()
+
+class ExpenseStates(StatesGroup):
+    waiting_for_amount = State()
+    waiting_for_description = State()
+
+class StatisticsStates(StatesGroup):
+    waiting_for_period = State()
